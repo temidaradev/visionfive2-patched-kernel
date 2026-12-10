@@ -1,6 +1,6 @@
 # Mainline Linux on the VisionFive 2 (HDMI)
 
-Mainline Linux (7.4-rc3) for the VisionFive 2 v1.3B. It boots alongside the
+Mainline Linux (7.4-rc6) for the VisionFive 2 v1.3B. It boots alongside the
 vendor 6.12 kernel; that kernel stays the default.
 
 Mainline doesn't describe the JH7110's display hardware yet. HDMI comes from
@@ -95,8 +95,47 @@ GitHub Actions builds every change under `mainline/` and publishes a
 `gcc-riscv64-linux-gnu`:
 
 ```sh
-mainline/build.sh v7.4-rc3 dist
+mainline/build.sh v7.4-rc6 dist
 ```
 
 `vf2-hdmi.config` is merged over `arch/riscv` `defconfig`. The build fails if
 Kconfig silently drops any option from it.
+
+## Framework Laptop 13 with DC-ROMA Mainboard I
+
+The FML13V01 shares the JH7110 with the VisionFive 2. CPU and memory pressure
+measurements can inform tuning on both boards. The mainline config enables
+pressure stall information in `/proc/pressure/{cpu,memory,io}` so desktop
+slowdowns can be compared against CPU contention, memory reclaim and I/O stalls.
+
+In a short four-thread SHA-256 test on the VisionFive 2 at a 1.625 GHz maximum,
+`schedutil` sampled at about 542 MHz at idle and delivered 141–142 MiB/s under
+load. The `performance` governor stayed at 1,625 MHz and delivered 139–142 MiB/s.
+Both had median short-burst times around 28 ms. The longest burst was 81 ms with
+`schedutil` and 28 ms with `performance`. Use these figures to compare governors
+at the laptop's stock clocks. The test did not measure power draw.
+
+Start the laptop from the
+[DeepComputing FML13V01 desktop image](https://github.com/DC-DeepComputing/fml13v01/releases/tag/v1.2-release)
+to establish a baseline for graphics, charging, suspend and the built-in
+peripherals. The Framework board uses `jh7110-deepcomputing-fml13v01.dtb`.
+The installer above writes the VisionFive 2 v1.3B DTB and boot entry.
+`build.sh` also ships the FML13V01 DTB in the tarball, but the installer does not use it.
+
+The display series enables HDMI and the 512 MB CMA pool in `jh7110-common.dtsi`,
+so the FML13V01 DTB gets them too. DeepComputing's vendor DT uses the same
+display path (DC8200 to HDMI on GPIO 0/1/14/15) and the same CMA window. The
+mainline FML13V01 DT still lacks these vendor nodes:
+
+| Function | Vendor DT node | Kernel option (off or absent here) |
+|---|---|---|
+| Panel backlight | `pwm-backlight` on `&pwm` ch 0 | `BACKLIGHT_PWM`, `PWM_OCORES` |
+| Keyboard, battery, charging | `google,cros-ec-spi` on `&spi1` | `CROS_EC_SPI`, `KEYBOARD_CROS_EC`, `BATTERY_CROS_EC`, `CHARGER_CROS_USBPD` |
+| Touchpad | `hid-over-i2c` @0x2c on `&i2c6` | `I2C_HID_OF`, `HID_MULTITOUCH` |
+| Audio | `everest,es8326` @0x19 on `&i2c2` | `SND_SOC_ES8326` |
+| Wi-Fi kill switch | `rfkill-gpio` on GPIO 55 | `RFKILL_GPIO` |
+| Camera and mic privacy switches | `gpio-keys` on GPIO 56/59 | `KEYBOARD_GPIO` (on) |
+| Ambient light sensors | `cm32183` / `cm32181` on `&i2c6` | `CM32181` |
+
+Until those nodes are ported, a mainline boot on the laptop needs a USB keyboard,
+and the panel may stay dark without the backlight node.

@@ -3,7 +3,7 @@
 # Usage: mainline/build.sh [tag] [outdir]   (Linux host with gcc-riscv64-linux-gnu)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-TAG=${1:-v7.4-rc3}; OUT=$(mkdir -p "${2:-out}" && cd "${2:-out}" && pwd)
+TAG=${1:-v7.4-rc6}; OUT=$(mkdir -p "${2:-out}" && cd "${2:-out}" && pwd)
 export ARCH=riscv CROSS_COMPILE=${CROSS_COMPILE:-riscv64-linux-gnu-}
 # GitHub's mirror is far more reliable from CI runners; kernel.org is the fallback.
 if [ ! -d linux ]; then
@@ -44,6 +44,8 @@ STAGE=$OUT/linux-$REL
 rm -rf "$STAGE"; mkdir -p "$STAGE/boot"
 cp arch/riscv/boot/Image.gz "$STAGE/boot/vmlinuz-$REL"
 cp arch/riscv/boot/dts/starfive/jh7110-starfive-visionfive-2-v1.3b.dtb "$STAGE/boot/"
+# Framework Laptop 13 (DC-ROMA Mainboard I): shipped for testing, not used by install.sh.
+cp arch/riscv/boot/dts/starfive/jh7110-deepcomputing-fml13v01.dtb "$STAGE/boot/"
 cp .config "$STAGE/boot/config-$REL"; cp System.map "$STAGE/boot/System.map-$REL"
 make -s modules_install INSTALL_MOD_PATH="$STAGE" INSTALL_MOD_STRIP=1
 tar -C "$OUT" -czf "$OUT/linux-$REL.tar.gz" "linux-$REL"
