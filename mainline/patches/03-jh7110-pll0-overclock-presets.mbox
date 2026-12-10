@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 10 Dec 2026 07:28:37 +0000
+Subject: [PATCH] clk: starfive: jh7110-pll: add 1625/1750 MHz PLL0 presets
+
+Adds overclock rates for PLL0. Both are multiples of 125 MHz so the
+USB (usb_125m) and GMAC TX dividers can still hit 125 MHz exactly.
+Nothing changes unless the device tree asks for one of these rates.
+---
+ drivers/clk/starfive/clk-starfive-jh7110-pll.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/drivers/clk/starfive/clk-starfive-jh7110-pll.c b/drivers/clk/starfive/clk-starfive-jh7110-pll.c
+index b85f337ea..b5d0d5f86 100644
+--- a/drivers/clk/starfive/clk-starfive-jh7110-pll.c
++++ b/drivers/clk/starfive/clk-starfive-jh7110-pll.c
+@@ -212,6 +212,20 @@ static const struct jh7110_pll_preset jh7110_pll0_presets[] = {
+ 		.prediv = 2,
+ 		.postdiv1 = 0,
+ 		.mode = JH7110_PLL_MODE_INTEGER,
++	}, {
++		/* Overclock: 24 MHz * 1625 / 24. Still 13 x 125 MHz for USB/GMAC. */
++		.freq = 1625000000,
++		.fbdiv = 1625,
++		.prediv = 24,
++		.postdiv1 = 0,
++		.mode = JH7110_PLL_MODE_INTEGER,
++	}, {
++		/* Overclock: 24 MHz * 875 / 12. Still 14 x 125 MHz for USB/GMAC. */
++		.freq = 1750000000,
++		.fbdiv = 875,
++		.prediv = 12,
++		.postdiv1 = 0,
++		.mode = JH7110_PLL_MODE_INTEGER,
+ 	},
+ };
+ 
+-- 
+2.47.3
+

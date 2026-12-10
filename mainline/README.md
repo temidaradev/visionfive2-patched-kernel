@@ -101,6 +101,26 @@ mainline/build.sh v7.4-rc6 dist
 `vf2-hdmi.config` is merged over `arch/riscv` `defconfig`. The build fails if
 Kconfig silently drops any option from it.
 
+## CPU overclock (optional)
+
+`patches/03-jh7110-pll0-overclock-presets.mbox` adds 1625 and 1750 MHz PLL0
+rates. Both are multiples of 125 MHz, so USB and Ethernet clocks stay exact. The
+patch does nothing unless a device tree requests one of those rates, so the
+stock DTB still runs at 1.5 GHz.
+
+On the board, make an overclocked DTB from the installed one and boot it once:
+
+```sh
+mainline/overclock/make-oc-dtb.sh /boot/mainline-<rel>.dtb oc.dtb 1625 1100000
+sudo mainline/overclock/trial-boot.sh /boot/vmlinuz-<rel> oc.dtb && sudo reboot
+```
+
+The script sets PLL0 and pins `usb_125m` and both `gmac*_gtxclk` to 125 MHz.
+Without those pins, the GMAC TX clocks would run at 203 MHz. It also rewrites the CPU OPP table with the
+given top voltage (it refuses anything above 1.20 V without `FORCE=1`). 1625 MHz at
+1.10 V has run as the default on a VisionFive 2 v1.3B. To make it the default,
+point `once_fdt` in `/boot/default.env` at the overclocked DTB.
+
 ## Framework Laptop 13 with DC-ROMA Mainboard I
 
 The FML13V01 shares the JH7110 with the VisionFive 2. CPU and memory pressure
